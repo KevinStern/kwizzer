@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563EB" />
+  <title>Kwizzer</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: #F4F6FA;
+      color: #0F172A;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .deck-name {
+      font-size: 13px;
+      color: #64748B;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .prompt-card {
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 20px 18px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.35;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      word-break: break-word;
+    }
+    .input-form {
+      display: flex;
+      gap: 8px;
+    }
+    #answerInput {
+      flex: 1;
+      min-width: 0;
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 16px;
+      outline: none;
+    }
+    #answerInput:focus { border-color: #2563EB; }
+    .accent-bar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .accent-btn {
+      background: #F8FAFC;
+      color: #0F172A;
+      border: 1px solid #CBD5E1;
+      border-bottom: 2px solid #94A3B8;
+      border-radius: 6px;
+      padding: 8px 0;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .accent-btn:active { background: #DBEAFE; }
+    button.primary {
+      background: #2563EB;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button.primary:active { background: #1E40AF; }
+    button.secondary {
+      background: #FFFFFF;
+      color: #334155;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button.secondary:active { background: #E2E8F0; }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    #resultLabel {
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.45;
+      padding: 6px 8px;
+      color: #475569;
+      min-height: 54px;
+      white-space: pre-line;
+    }
+    #resultLabel.success { color: #15803D; font-weight: 600; }
+    #resultLabel.warning { color: #B45309; font-weight: 600; }
+    #resultLabel.error { color: #B91C1C; font-weight: 600; }
+    .diff-ok { color: #15803D; }
+    .diff-bad { color: #B91C1C; }
+    .diff-meta { color: #64748B; font-weight: 500; }
+    .progress-sub { color: #475569; font-weight: 400; margin-top: 8px; }
+    #flashOverlay {
+      position: fixed;
+      inset: 0;
+      background: #EFF6FF;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 24px;
+    }
+    #flashOverlay.visible { display: flex; }
+    #flashText {
+      color: #000000;
+      font-size: 14pt;
+      font-weight: 400;
+      line-height: 1.5;
+      text-align: left;
+      white-space: pre-wrap;
+      max-width: min(900px, 92vw);
+      word-break: break-word;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Kwizzer</h1>
+      <span id="deckName" class="deck-name">No wordlist loaded</span>
+    </div>
+
+    <div id="promptLabel" class="prompt-card">Tap "Load Wordlist..." to start</div>
+
+    <form id="answerForm" class="input-form" autocomplete="off">
+      <input
+        id="answerInput"
+        type="text"
+        placeholder="Type the answer and press Enter..."
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        enterkeyhint="done"
+        disabled
+      />
+      <button type="submit" id="checkBtn" class="primary" disabled>Check</button>
+    </form>
+
+    <div class="accent-bar" id="accentBar">
+      <button type="button" class="accent-btn" data-char="á">á</button>
+      <button type="button" class="accent-btn" data-char="é">é</button>
+      <button type="button" class="accent-btn" data-char="í">í</button>
+      <button type="button" class="accent-btn" data-char="ó">ó</button>
+      <button type="button" class="accent-btn" data-char="ú">ú</button>
+      <button type="button" class="accent-btn" data-char="ü">ü</button>
+      <button type="button" class="accent-btn" data-char="ñ">ñ</button>
+    </div>
+
+    <button type="button" id="flashBtn" class="primary" disabled>Flash the Answer</button>
+
+    <div class="btn-row">
+      <button type="button" id="skipBtn" class="secondary" disabled>Skip for Now</button>
+      <button type="button" id="loadBtn" class="secondary">Load Wordlist...</button>
+    </div>
+
+    <div id="resultLabel"></div>
+
+    <input id="fileInput" type="file" accept=".txt,text/plain" class="hidden" />
+  </div>
+
+  <div id="flashOverlay" aria-hidden="true">
+    <div id="flashText"></div>
+  </div>
+
+  <script>
+    const INITIAL_FLASH_MS = 1000;
+    const SUCCESS_MESSAGES = ["Great job!", "Nicely done!", "Oh yeah!", "You know it!", "Right!", "You're right!"];
+    const FAILURE_MESSAGES = ["Incorrect, try again.", "Try again.", "No, not quite.", "Better luck next time."];
+    const STORAGE_NAME = "kwizzer_wordlist_name";
+    const STORAGE_TEXT = "kwizzer_wordlist_text";
+
+    let wordList = [];
+    let config = {};
+    let deckName = "";
+    let index = 0;
+    let wordsComplete = 0;
+    let reviewQueue = [];
+    let currentWord = null;
+    let hadTrouble = false;
+    let flashMs = INITIAL_FLASH_MS;
+    let flashGeneration = 0;
+
+    const promptLabel = document.getElementById("promptLabel");
+    const deckNameEl = document.getElementById("deckName");
+    const answerForm = document.getElementById("answerForm");
+    const answerInput = document.getElementById("answerInput");
+    const checkBtn = document.getElementById("checkBtn");
+    const flashBtn = document.getElementById("flashBtn");
+    const skipBtn = document.getElementById("skipBtn");
+    const loadBtn = document.getElementById("loadBtn");
+    const fileInput = document.getElementById("fileInput");
+    const resultLabel = document.getElementById("resultLabel");
+    const flashOverlay = document.getElementById("flashOverlay");
+    const flashTextEl = document.getElementById("flashText");
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    function parseWordList(text) {
+      const entries = [];
+      const cfg = {};
+      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+      for (const line of lines) {
+        const stripped = line.trim();
+        if (!stripped) continue;
+        if (stripped.startsWith("#")) {
+          const body = stripped.slice(1).trim();
+          const eq = body.indexOf("=");
+          if (eq !== -1) {
+            const key = body.slice(0, eq).trim().toLowerCase();
+            const val = body.slice(eq + 1).trim().toLowerCase();
+            if (key === "flash_ms") {
+              const ms = parseInt(val, 10);
+              if (!Number.isNaN(ms) && ms > 0) cfg.flash_ms = ms;
+            } else if (key === "flash_all_answers") {
+              if (["true", "yes", "1", "on"].includes(val)) cfg.flash_all_answers = true;
+              else if (["false", "no", "0", "off"].includes(val)) cfg.flash_all_answers = false;
+            }
+          }
+          continue;
+        }
+        const cols = line.split(",").map((c) => c.trim());
+        if (cols.length >= 2 && cols[0] && cols.slice(1).some(Boolean)) {
+          entries.push(cols);
+        }
+      }
+      return { entries, cfg };
+    }
+
+    function currentAnswers() {
+      return currentWord ? currentWord.slice(1).filter(Boolean) : [];
+    }
+
+    function normalizeAnswer(text) {
+      return text.toLowerCase().replace(/[.,?!]/g, "").trim().replace(/\s+/g, " ");
+    }
+
+    function stripMarks(ch) {
+      return ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function accentFeedback(userNorm, normAnswers) {
+      const uChars = Array.from(userNorm.normalize("NFC"));
+      for (const ans of normAnswers) {
+        const aChars = Array.from(ans.normalize("NFC"));
+        if (uChars.length === aChars.length && uChars.every((u, i) => stripMarks(u) === stripMarks(aChars[i]))) {
+          if (uChars.every((u, i) => u === aChars[i] || u === stripMarks(aChars[i]))) {
+            return "Close, you missed an accent mark";
+          }
+          if (uChars.every((u, i) => u === aChars[i] || stripMarks(u) === aChars[i])) {
+            return "Close, you added an unnecessary accent mark";
+          }
+          return "Close, check your accent marks";
+        }
+      }
+      return null;
+    }
+
+    function lcsMatchedIndices(uWords, tWords) {
+      const m = uWords.length, n = tWords.length;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          dp[i][j] = uWords[i] === tWords[j]
+            ? 1 + dp[i + 1][j + 1]
+            : Math.max(dp[i + 1][j], dp[i][j + 1]);
+        }
+      }
+      const matched = new Set();
+      let i = 0, j = 0;
+      while (i < m && j < n) {
+        if (uWords[i] === tWords[j]) {
+          matched.add(i);
+          i++; j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          i++;
+        } else {
+          j++;
+        }
+      }
+      return matched;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function wordFeedbackHtml(userNorm, normAnswers) {
+      const userWords = userNorm ? userNorm.split(" ") : [];
+      let bestMatched = new Set();
+      let bestTarget = normAnswers[0] ? normAnswers[0].split(" ") : [];
+      let bestScore = -1;
+      for (const ans of normAnswers) {
+        const tWords = ans ? ans.split(" ") : [];
+        const matched = lcsMatchedIndices(userWords, tWords);
+        const score = (2 * matched.size) / Math.max(1, userWords.length + tWords.length);
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatched = matched;
+          bestTarget = tWords;
+        }
+      }
+      const htmlParts = userWords.map((w, idx) =>
+        `<span class="${bestMatched.has(idx) ? "diff-ok" : "diff-bad"}">${escapeHtml(w)}</span>`
+      );
+      let line = htmlParts.join(" ");
+      if (userWords.length !== bestTarget.length) {
+        line += ` <span class="diff-meta">(expected ${bestTarget.length} words)</span>`;
+      }
+      return line;
+    }
+
+    function progressText() {
+      if (!wordList.length) return "";
+      if (wordsComplete >= wordList.length) {
+        const mult = Math.floor(wordsComplete / wordList.length);
+        return mult < 2
+          ? "You've completed the list!"
+          : `You've completed the list ${mult} times!`;
+      }
+      const remaining = wordList.length - wordsComplete;
+      if (remaining > 5) return `${remaining} more words to complete the list.`;
+      if (remaining > 1) return `Only ${remaining} more words to complete the list!`;
+      return "Only 1 more word to complete the list!";
+    }
+
+    function setResult(text, status = "neutral", isHtml = false) {
+      resultLabel.className = status === "neutral" ? "" : status;
+      if (isHtml) resultLabel.innerHTML = text;
+      else resultLabel.textContent = text;
+    }
+
+    function hideFlashOverlay() {
+      flashOverlay.classList.remove("visible");
+      flashTextEl.textContent = "";
+    }
+
+    function resetCardState() {
+      hadTrouble = false;
+      if (typeof config.flash_ms === "number") {
+        flashMs = config.flash_ms;
+      } else {
+        const primary = currentAnswers()[0] || "";
+        flashMs = Math.max(INITIAL_FLASH_MS, primary.length * 45);
+      }
+    }
+
+    function nextCard() {
+      for (const item of reviewQueue) item.delay -= 1;
+      const dueIdx = reviewQueue.findIndex((item) => item.delay <= 0);
+      if (dueIdx !== -1) {
+        currentWord = reviewQueue.splice(dueIdx, 1)[0].word;
+        resetCardState();
+        return;
+      }
+      if (index >= wordList.length) {
+        shuffle(wordList);
+        index = 0;
+      }
+      currentWord = wordList[index++];
+      resetCardState();
+    }
+
+    function showWord(clearInput = true) {
+      flashGeneration += 1;
+      hideFlashOverlay();
+      if (clearInput) answerInput.value = "";
+      promptLabel.textContent = currentWord ? currentWord[0] : "";
+      answerInput.focus();
+    }
+
+    function applyWordList(name, rawText, greeting = null) {
+      const { entries, cfg } = parseWordList(rawText);
+      if (!entries.length) {
+        setResult(`No valid entries found in ${name}.`, "error");
+        return false;
+      }
+      deckName = name;
+      config = cfg;
+      wordList = entries.slice();
+      shuffle(wordList);
+      index = 0;
+      wordsComplete = 0;
+      reviewQueue = [];
+      document.title = `Kwizzer - ${name}`;
+      deckNameEl.textContent = name;
+      answerInput.disabled = false;
+      checkBtn.disabled = false;
+      flashBtn.disabled = false;
+      skipBtn.disabled = false;
+      try {
+        localStorage.setItem(STORAGE_NAME, name);
+        localStorage.setItem(STORAGE_TEXT, rawText);
+      } catch (_) {}
+      const header = greeting !== null ? greeting : `Loaded ${name}`;
+      setResult(`${header}\n\n${progressText()}`);
+      nextCard();
+      showWord();
+      return true;
+    }
+
+    function submitAnswer() {
+      if (!currentWord) return;
+      const userAnswer = answerInput.value;
+      if (!userAnswer.trim()) return;
+      const answers = currentAnswers();
+      const userNorm = normalizeAnswer(userAnswer);
+      const normAnswers = answers.map(normalizeAnswer);
+      const isCorrect = normAnswers.includes(userNorm);
+
+      if (isCorrect) {
+        if (hadTrouble) reviewQueue.push({ delay: randInt(3, 6), word: currentWord });
+        wordsComplete += 1;
+        nextCard();
+        const msg = SUCCESS_MESSAGES[randInt(0, SUCCESS_MESSAGES.length - 1)];
+        setResult(`${msg}\n\n${progressText()}`, "success");
+      } else {
+        hadTrouble = true;
+        const accentMsg = accentFeedback(userNorm, normAnswers);
+        if (accentMsg) {
+          setResult(`${accentMsg}\n\n${progressText()}`, "warning");
+        } else {
+          const msg = FAILURE_MESSAGES[randInt(0, FAILURE_MESSAGES.length - 1)];
+          const diff = wordFeedbackHtml(userNorm, normAnswers);
+          setResult(
+            `${escapeHtml(msg)}<br>${diff}<div class="progress-sub">${escapeHtml(progressText())}</div>`,
+            "error",
+            true
+          );
+        }
+      }
+      showWord(isCorrect);
+    }
+
+    function flashAnswer() {
+      if (!currentWord) return;
+      hadTrouble = true;
+      const answers = currentAnswers();
+      const showAll = config.flash_all_answers !== undefined ? config.flash_all_answers : true;
+      const text = showAll && answers.length > 1
+        ? answers.map((a) => `\u2022 ${a}`).join("\n")
+        : (answers[0] || "");
+      flashGeneration += 1;
+      const gen = flashGeneration;
+      const duration = flashMs;
+
+      flashTextEl.textContent = "";
+      flashOverlay.classList.add("visible");
+
+      setTimeout(() => {
+        if (flashGeneration !== gen) return;
+        flashTextEl.textContent = text;
+        setTimeout(() => {
+          if (flashGeneration !== gen) return;
+          flashTextEl.textContent = "";
+          setTimeout(() => {
+            if (flashGeneration !== gen) return;
+            hideFlashOverlay();
+            answerInput.focus();
+          }, 500);
+        }, duration);
+      }, 500);
+    }
+
+    answerForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitAnswer();
+    });
+
+    flashBtn.addEventListener("click", flashAnswer);
+
+    skipBtn.addEventListener("click", () => {
+      if (!currentWord) return;
+      if (wordList.length > 1) {
+        reviewQueue.push({ delay: randInt(5, 12), word: currentWord });
+        nextCard();
+        setResult(`Skipped for now.\n\n${progressText()}`);
+      } else {
+        setResult(`Only 1 word left in this round.\n\n${progressText()}`);
+      }
+      showWord();
+    });
+
+    loadBtn.addEventListener("click", () => {
+      fileInput.value = "";
+      fileInput.click();
+    });
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => applyWordList(file.name, String(reader.result || ""));
+      reader.readAsText(file, "utf-8");
+    });
+
+    document.getElementById("accentBar").addEventListener("pointerdown", (e) => {
+      const btn = e.target.closest(".accent-btn");
+      if (!btn || answerInput.disabled) return;
+      e.preventDefault();
+      const ch = btn.dataset.char;
+      const start = answerInput.selectionStart ?? answerInput.value.length;
+      const end = answerInput.selectionEnd ?? answerInput.value.length;
+      answerInput.value = answerInput.value.slice(0, start) + ch + answerInput.value.slice(end);
+      answerInput.setSelectionRange(start + ch.length, start + ch.length);
+      answerInput.focus();
+    });
+
+    // Restore last loaded wordlist on launch
+    try {
+      const savedName = localStorage.getItem(STORAGE_NAME);
+      const savedText = localStorage.getItem(STORAGE_TEXT);
+      if (savedName && savedText) {
+        applyWordList(savedName, savedText, "Welcome!");
+      }
+    } catch (_) {}
+
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
