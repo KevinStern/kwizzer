@@ -289,9 +289,9 @@
             if (key === "flash_ms") {
               const ms = parseInt(val, 10);
               if (!Number.isNaN(ms) && ms > 0) cfg.flash_ms = ms;
-            } else if (key === "flash_all_answers") {
-              if (["true", "yes", "1", "on"].includes(val)) cfg.flash_all_answers = true;
-              else if (["false", "no", "0", "off"].includes(val)) cfg.flash_all_answers = false;
+            } else if (key === "flash_all_answers" || key === "repeat_missed") {
+              if (["true", "yes", "1", "on"].includes(val)) cfg[key] = true;
+              else if (["false", "no", "0", "off"].includes(val)) cfg[key] = false;
             }
           }
           continue;
@@ -486,7 +486,8 @@
       const isCorrect = normAnswers.includes(userNorm);
 
       if (isCorrect) {
-        if (hadTrouble) reviewQueue.push({ delay: randInt(3, 6), word: currentWord });
+        const repeatMissed = config.repeat_missed !== undefined ? config.repeat_missed : true;
+        if (hadTrouble && repeatMissed) reviewQueue.push({ delay: randInt(3, 6), word: currentWord });
         wordsComplete += 1;
         nextCard();
         const msg = SUCCESS_MESSAGES[randInt(0, SUCCESS_MESSAGES.length - 1)];
