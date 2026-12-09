@@ -549,13 +549,9 @@
 
     skipBtn.addEventListener("click", () => {
       if (!currentWord) return;
-      if (wordList.length > 1) {
-        reviewQueue.push({ delay: randInt(5, 12), word: currentWord });
-        nextCard();
-        setResult(`Skipped for now.\n\n${progressText()}`);
-      } else {
-        setResult(`Only 1 word left in this round.\n\n${progressText()}`);
-      }
+      wordsComplete += 1;
+      nextCard();
+      setResult(`Skipped.\n\n${progressText()}`);
       showWord();
     });
 
